@@ -300,8 +300,20 @@ function base58CheckDecode(s        )                    {
 
 // ---------- Unified addresses ----------
 
-const UA_HRP                                  = { u: "main", utest: "test" };
-const RECEIVER_LEN                         = { 0: 20, 1: 20, 2: 43, 3: 43 };
+// Revision 0 `u`; Revision 2 `zu` (shielded receivers only) and `tu` (transparent allowed), ZIP 316.
+const UA_HRP                                                                          = {
+  u: { network: "main", prefix: "u" },
+  utest: { network: "test", prefix: "u" },
+  zu: { network: "main", prefix: "zu" },
+  zutest: { network: "test", prefix: "zu" },
+  tu: { network: "main", prefix: "tu" },
+  tutest: { network: "test", prefix: "tu" },
+};
+// 0x04: the post-quantum receiver (ZIP 273/333, 1-byte scheme + 32-byte commitment); 0xE0/0xE1: the Revision 2
+// Address Expiry Height (u32) and Time (u64), little-endian.
+const RECEIVER_LEN                         = { 0: 20, 1: 20, 2: 43, 3: 43, 4: 33, 0xe0: 4, 0xe1: 8 };
+const isMetadata = (t        )          => t >= 0xc0 && t <= 0xfc;
+const isMustUnderstand = (t        )          => t >= 0xe0 && t <= 0xfc;
 
 function compactSize(b            , at        )                                         {
   const first = b[at];
@@ -315,11 +327,12 @@ function compactSize(b            , at        )                                 
 }
 
 /** ZIP-316 decoding: Bech32m, F4Jumble⁻¹, the HRP padding check, then the typecode-length-value items. */
-export function decodeUnifiedAddress(s        )                                                                         {
+export function decodeUnifiedAddress(s        )                                            {
   const d = bech32Decode(s);
   if ("error" in d) return { error: d.error === "bad checksum" ? "bad Bech32m checksum" : d.error };
-  const network = UA_HRP[d.hrp];
-  if (!network) return { error: `not a unified address (HRP ${d.hrp})` };
+  const hrp = UA_HRP[d.hrp];
+  if (!hrp) return { error: `not a unified address (HRP ${d.hrp})` };
+  const { network, prefix } = hrp;
   if (d.variant !== "bech32m") return { error: "a unified address uses Bech32m" };
   if (d.bytes.length < 38) return { error: "too short for a unified address" };
   const raw = f4jumbleInv(d.bytes);
@@ -341,9 +354,25 @@ export function decodeUnifiedAddress(s        )                                 
     at = l.next + l.value;
   }
   const codes = items.map((i) => i.typecode);
-  if (codes.includes(0) && codes.includes(1)) return { error: "a unified address cannot hold both P2PKH and P2SH" };
-  if (!items.some((i) => i.typecode !== 0 && i.typecode !== 1)) return { error: "a unified address needs a non-transparent item" };
-  return { network, items };
+  const has = (t        )          => codes.includes(t);
+  const get = (t        )                         => items.find((i) => i.typecode === t)?.data;
+  const revision        = prefix === "u" ? 0 : 2;
+  if (has(0) && has(1)) return { error: "a unified address cannot hold both P2PKH and P2SH" };
+  if (revision === 0 && !items.some((i) => i.typecode !== 0 && i.typecode !== 1)) return { error: "a unified address needs a non-transparent item" };
+  if (revision === 2 && !items.some((i) => !isMetadata(i.typecode))) return { error: "a unified address needs at least one receiver" };
+  if (prefix === "zu" && (has(0) || has(1) || has(4))) return { error: "a zu address cannot hold transparent receivers" };
+  if (has(4) && (has(0) || has(1) || has(2))) return { error: "a post-quantum receiver can only be combined with Orchard (ZIP 273)" };
+  const out                        = {
+    network,
+    revision,
+    items,
+    unknownMustUnderstand: codes.filter((t) => isMustUnderstand(t) && RECEIVER_LEN[t] === undefined),
+  };
+  const eh = get(0xe0);
+  if (eh) out.expiryHeight = new DataView(eh.buffer, eh.byteOffset, 4).getUint32(0, true);
+  const et = get(0xe1);
+  if (et) out.expiryTime = Number(new DataView(et.buffer, et.byteOffset, 8).getBigUint64(0, true));
+  return out;
 }
 
 // ---------- Classification ----------
@@ -364,12 +393,34 @@ export function classifyZcashAddress(raw        )                   {
   const base = { address, receivers: { ...NONE, unknown: []             } };
   const lower = address.toLowerCase();
 
-  if (lower.startsWith("u1") || lower.startsWith("utest1")) {
+  const unifiedHrp = /^(u|zu|tu)(test)?1/.exec(lower);
+  if (unifiedHrp) {
     const ua = decodeUnifiedAddress(address);
-    if ("error" in ua) return { ...base, kind: "unified", network: lower.startsWith("u1") ? "main" : "test", valid: false, refund: NO_REFUND, error: ua.error };
+    if ("error" in ua) return { ...base, kind: "unified", network: unifiedHrp[2] ? "test" : "main", valid: false, refund: NO_REFUND, error: ua.error };
     const has = (t        )          => ua.items.some((i) => i.typecode === t);
-    const receivers = { p2pkh: has(0), p2sh: has(1), sapling: has(2), orchard: has(3), unknown: ua.items.map((i) => i.typecode).filter((t) => t > 3) };
-    return { address, kind: "unified", network: ua.network, valid: true, receivers, refund: { transparent: receivers.p2pkh || receivers.p2sh, shielded: receivers.orchard } };
+    const receivers = {
+      p2pkh: has(0),
+      p2sh: has(1),
+      sapling: has(2),
+      orchard: has(3),
+      pq: has(4),
+      unknown: ua.items.map((i) => i.typecode).filter((t) => t > 4 && RECEIVER_LEN[t] === undefined),
+    };
+    // The connector (Near-One/btc-bridge network.rs, v0.9.12, zcash_address 0.15.0-pre.1) parses Revision 2 addresses
+    // and pays only their P2PKH/P2SH or Orchard receiver; a post-quantum receiver needs a v7 transaction it doesn't build.
+    const info                   = {
+      address,
+      kind: "unified",
+      network: ua.network,
+      valid: true,
+      receivers,
+      refund: { transparent: receivers.p2pkh || receivers.p2sh, shielded: receivers.orchard },
+      revision: ua.revision,
+      unknownMustUnderstand: ua.unknownMustUnderstand,
+    };
+    if (ua.expiryHeight !== undefined) info.expiryHeight = ua.expiryHeight;
+    if (ua.expiryTime !== undefined) info.expiryTime = ua.expiryTime;
+    return info;
   }
 
   if (lower.startsWith("zs1") || lower.startsWith("ztestsapling1") || lower.startsWith("tex1") || lower.startsWith("textest1")) {
@@ -414,7 +465,7 @@ export function describeZcashAddress(a                  )         {
       return "not a Zcash address";
     case "unified": {
       const r = a.receivers;
-      const names = [r.orchard && "Orchard", r.sapling && "Sapling", r.p2pkh && "transparent", r.p2sh && "transparent P2SH"].filter((x)              => typeof x === "string");
+      const names = [r.orchard && "Orchard", r.sapling && "Sapling", r.p2pkh && "transparent", r.p2sh && "transparent P2SH", r.pq && "post-quantum"].filter((x)              => typeof x === "string");
       return `a unified address (${names.join(" + ") || "no known"} receiver${names.length === 1 ? "" : "s"})`;
     }
   }
@@ -458,32 +509,69 @@ export function zcashSendAdvice(a                  )                  {
         transparent: no("No: Sprout no longer accepts new funds."),
         shielded: no("No: Sprout no longer accepts new funds."),
       };
-    case "unified": {
-      const r = a.receivers;
-      const shieldedReceiver = r.orchard ? "Orchard" : r.sapling ? "Sapling" : null;
-      const shielded             = shieldedReceiver ? { can: "yes", why: `Yes: it pays the ${shieldedReceiver} part.` } : { can: "yes", why: publicly };
-      if (r.p2pkh || r.p2sh) {
-        return {
-          next: "This unified address has a transparent part, so a transparent wallet that reads unified addresses can pay it.",
-          transparent: { can: "if-supported", why: "Yes, if your wallet reads unified addresses (starting u1): it pays the transparent part. If it doesn't, ask the recipient for their transparent address (starts with t1)." },
-          shielded,
-        };
-      }
-      if (r.orchard && !r.sapling) {
-        // Orchard only: a shielded wallet that predates Orchard (NU5, 2022) knows Sapling alone and cannot pay it.
-        return {
-          next: "This unified address only has an Orchard part, so send from a wallet that supports Orchard.",
-          transparent: no("No. It has no transparent part; ask the recipient for a transparent address (starts with t1), or send from a wallet that supports Orchard."),
-          shielded: { can: "if-supported", why: "Yes, if your wallet supports Orchard (Zcash's newest shielded pool, added in 2022). An older wallet that only knows Sapling can't pay it: ask the recipient for an address that also has a Sapling part." },
-        };
-      }
-      return {
-        next: "This unified address has no transparent part, so only a shielded wallet can pay it.",
-        transparent: no("No. A transparent-only wallet can't pay it; ask the recipient for a transparent address (starts with t1), or send from a shielded wallet."),
-        shielded,
-      };
-    }
+    case "unified":
+      return revision2Advice(a, unifiedAdvice(a));
     case "unknown":
       return { next: "Don't send: this is not a Zcash address.", transparent: no("This is not a Zcash address."), shielded: no("This is not a Zcash address.") };
   }
+}
+
+const PQ_WHY = "Yes, if your wallet supports post-quantum receivers (added in NU8); it pays the post-quantum part, and the amount becomes public.";
+
+function unifiedAdvice(a                  )                  {
+  const no = (why        )             => ({ can: "no", why });
+  const r = a.receivers;
+  const starts = a.address.toLowerCase().slice(0, a.address.indexOf("1"));
+  if (a.unknownMustUnderstand && a.unknownMustUnderstand.length > 0) {
+    // ZIP 316: a Sender that doesn't understand a MUST-understand item must not pay the address. It is still valid.
+    const unread = "Only if your wallet accepts this address: it carries a part this check can't read, and a wallet that can't read it must not pay it.";
+    return {
+      next: "This is a valid unified address, but it carries a part this check can't read. Send only if your wallet accepts it.",
+      transparent: r.p2pkh || r.p2sh ? { can: "if-supported", why: unread } : no("No. It has no transparent part; ask the recipient for a transparent address (starts with t1)."),
+      shielded: r.orchard || r.sapling ? { can: "if-supported", why: unread } : no("No. It has no shielded part you can pay."),
+    };
+  }
+  const shieldedReceiver = r.orchard ? "Orchard" : r.sapling ? "Sapling" : null;
+  const shielded             = shieldedReceiver ? { can: "yes", why: `Yes: it pays the ${shieldedReceiver} part.` } : { can: "yes", why: "Yes, but the amount and this address become public on the chain." };
+  if (r.p2pkh || r.p2sh) {
+    return {
+      next: "This unified address has a transparent part, so a transparent wallet that reads unified addresses can pay it.",
+      transparent: { can: "if-supported", why: `Yes, if your wallet reads unified addresses (starting ${starts}1): it pays the transparent part. If it doesn't, ask the recipient for their transparent address (starts with t1).` },
+      shielded,
+    };
+  }
+  if (r.pq && !r.orchard) {
+    return {
+      next: "This unified address only has a post-quantum part, so send from a wallet that supports post-quantum receivers (NU8).",
+      transparent: { can: "if-supported", why: PQ_WHY },
+      shielded: { can: "if-supported", why: PQ_WHY },
+    };
+  }
+  if (r.orchard && !r.sapling) {
+    // Orchard only: a shielded wallet that predates Orchard (NU5, 2022) knows Sapling alone and cannot pay it.
+    return {
+      next: "This unified address only has an Orchard part, so send from a wallet that supports Orchard.",
+      transparent: r.pq ? { can: "if-supported", why: PQ_WHY } : no("No. It has no transparent part; ask the recipient for a transparent address (starts with t1), or send from a wallet that supports Orchard."),
+      shielded: { can: "if-supported", why: "Yes, if your wallet supports Orchard (Zcash's newest shielded pool, added in 2022). An older wallet that only knows Sapling can't pay it: ask the recipient for an address that also has a Sapling part." },
+    };
+  }
+  return {
+    next: "This unified address has no transparent part, so only a shielded wallet can pay it.",
+    transparent: no("No. A transparent-only wallet can't pay it; ask the recipient for a transparent address (starts with t1), or send from a shielded wallet."),
+    shielded,
+  };
+}
+
+/** A Revision 2 address (zu/tu) needs a wallet that reads it, and may carry an expiry the sender must respect. */
+function revision2Advice(a                  , advice                 )                  {
+  if (a.revision !== 2) return advice;
+  const needsR2 = (s            )             =>
+    s.can === "yes" ? { can: "if-supported", why: `${s.why} Your wallet must read the newer unified addresses (starting zu or tu).` } : s;
+  let next = advice.next;
+  if (a.expiryHeight !== undefined) next += ` It expires at block ${a.expiryHeight}: don't send if the payment could confirm after that block.`;
+  if (a.expiryTime !== undefined) {
+    const when = new Date(a.expiryTime * 1000).toISOString().slice(0, 16).replace("T", " ");
+    next += ` It expires on ${when} UTC: don't send after that.`;
+  }
+  return { next, transparent: needsR2(advice.transparent), shielded: needsR2(advice.shielded) };
 }
