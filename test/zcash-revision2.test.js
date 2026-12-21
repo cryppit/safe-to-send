@@ -42,3 +42,11 @@ test("a zu address checked on Zcash is a Zcash address, not a wrong network or a
   assert.notEqual(r.verdict.kind, "wrong-network");
   assert.doesNotMatch(r.verdict.reasons.join(" "), /typo|not a Zcash address/);
 });
+
+// NU8 (Mainnet block 3,685,000, 17 Dec 2026), ZIP 219: a Sapling receiver can only be paid from Sapling funds.
+test("a Sapling + transparent unified address is no longer advised as payable from any shielded balance", () => {
+  const SAPLING_AND_T_UA = "u1l8xunezsvhq8fgzfl7404m450nwnd76zshscn6nfys7vyz2ywyh4cc5daaq0c7q2su5lqfh23sp7fkf3kt27ve5948mzpfdvckzaect2jtte308mkwlycj2u0eac077wu70vqcetkxf";
+  const advice = zcashSendAdvice(classifyZcashAddress(SAPLING_AND_T_UA));
+  assert.match(advice.shielded.why, /only from Sapling funds/i);
+  assert.notEqual(advice.shielded.can, "yes");
+});

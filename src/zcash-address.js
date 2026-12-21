@@ -499,9 +499,9 @@ export function zcashSendAdvice(a                  )                  {
       };
     case "sapling":
       return {
-        next: "This is a shielded Sapling address: only a shielded wallet can send to it.",
+        next: "This is a Sapling address. Since NU8 (December 2026) it can only be paid from Sapling funds, so ask the recipient for a unified address.",
         transparent: no("No. A transparent-only wallet can't pay a shielded address; ask the recipient for a transparent address (starts with t1)."),
-        shielded: { can: "yes", why: "Yes, if your wallet supports Sapling (most shielded wallets do)." },
+        shielded: { can: "if-supported", why: SAPLING_ONLY_WHY },
       };
     case "sprout":
       return {
@@ -517,6 +517,9 @@ export function zcashSendAdvice(a                  )                  {
 }
 
 const PQ_WHY = "Yes, if your wallet supports post-quantum receivers (added in NU8); it pays the post-quantum part, and the amount becomes public.";
+// ZIP 219: since NU8 (Mainnet block 3,685,000, 17 Dec 2026) new Sapling notes can only be funded from Sapling notes.
+const SAPLING_ONLY_WHY =
+  "Only from Sapling funds. Since NU8 (December 2026), a Sapling address can't be paid from Orchard or transparent funds, which is what most wallets hold now. If your wallet refuses, ask the recipient for a unified address with an Orchard part.";
 
 function unifiedAdvice(a                  )                  {
   const no = (why        )             => ({ can: "no", why });
@@ -531,12 +534,21 @@ function unifiedAdvice(a                  )                  {
       shielded: r.orchard || r.sapling ? { can: "if-supported", why: unread } : no("No. It has no shielded part you can pay."),
     };
   }
-  const shieldedReceiver = r.orchard ? "Orchard" : r.sapling ? "Sapling" : null;
-  const shielded             = shieldedReceiver ? { can: "yes", why: `Yes: it pays the ${shieldedReceiver} part.` } : { can: "yes", why: "Yes, but the amount and this address become public on the chain." };
+  // ZIP 316: a wallet pays the most preferred receiver it supports (Orchard, then Sapling, then transparent). Without an
+  // Orchard receiver, a shielded wallet must use the Sapling one, which since NU8 only Sapling funds can pay (ZIP 219).
+  const saplingFirst = r.sapling && !r.orchard;
+  const shielded             = r.orchard
+    ? { can: "yes", why: "Yes: it pays the Orchard part." }
+    : saplingFirst
+      ? { can: "if-supported", why: SAPLING_ONLY_WHY }
+      : { can: "yes", why: "Yes, but the amount and this address become public on the chain." };
   if (r.p2pkh || r.p2sh) {
+    const saplingNote = saplingFirst ? " A wallet that also supports Sapling must pay the Sapling part instead, which since NU8 only Sapling funds can do." : "";
     return {
-      next: "This unified address has a transparent part, so a transparent wallet that reads unified addresses can pay it.",
-      transparent: { can: "if-supported", why: `Yes, if your wallet reads unified addresses (starting ${starts}1): it pays the transparent part. If it doesn't, ask the recipient for their transparent address (starts with t1).` },
+      next: saplingFirst
+        ? "This unified address has Sapling and transparent parts but no Orchard part. A transparent-only wallet pays the transparent part; a shielded wallet can only pay it from Sapling funds since NU8."
+        : "This unified address has a transparent part, so a transparent wallet that reads unified addresses can pay it.",
+      transparent: { can: "if-supported", why: `Yes, if your wallet reads unified addresses (starting ${starts}1): it pays the transparent part. If it doesn't, ask the recipient for their transparent address (starts with t1).${saplingNote}` },
       shielded,
     };
   }
@@ -552,11 +564,13 @@ function unifiedAdvice(a                  )                  {
     return {
       next: "This unified address only has an Orchard part, so send from a wallet that supports Orchard.",
       transparent: r.pq ? { can: "if-supported", why: PQ_WHY } : no("No. It has no transparent part; ask the recipient for a transparent address (starts with t1), or send from a wallet that supports Orchard."),
-      shielded: { can: "if-supported", why: "Yes, if your wallet supports Orchard (Zcash's newest shielded pool, added in 2022). An older wallet that only knows Sapling can't pay it: ask the recipient for an address that also has a Sapling part." },
+      shielded: { can: "if-supported", why: "Yes, if your wallet supports Orchard (added in 2022). An older wallet that only knows Sapling can't pay it, and since NU8 a Sapling part could only be paid from Sapling funds anyway: update the wallet, or ask the recipient for an address with a transparent part." },
     };
   }
   return {
-    next: "This unified address has no transparent part, so only a shielded wallet can pay it.",
+    next: saplingFirst
+      ? "This unified address has only a Sapling part. Since NU8 (December 2026) it can only be paid from Sapling funds, so ask the recipient for a new unified address."
+      : "This unified address has no transparent part, so only a shielded wallet can pay it.",
     transparent: no("No. A transparent-only wallet can't pay it; ask the recipient for a transparent address (starts with t1), or send from a shielded wallet."),
     shielded,
   };
