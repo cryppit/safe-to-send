@@ -1,5 +1,5 @@
 // The archive of Abstract Global Wallets: every wallet the AGW factory ever deployed on Abstract (chain 2741), kept
-// as a plain list after the chain shuts down on 15 Dec 2026, so a check can still say "this address is an Abstract
+// as a plain list after the chain shuts down (limited operations since 15 Dec 2026, no final date announced), so a check can still say "this address is an Abstract
 // wallet; nothing can reach funds sent to it on another chain".
 //
 // Abstract runs EraVM: each deployment emits ContractDeployed(deployer, bytecodeHash, contractAddress) from the

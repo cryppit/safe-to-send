@@ -50,8 +50,8 @@ export function classify(f) {
     if (t === 2741) {
       return out({
         level: "caution", kind: "abstract-wallet", recovery: "owner",
-        title: "An Abstract Global Wallet. It works on Abstract only until Abstract shuts down on 15 Dec 2026",
-        reasons: ["Abstract shuts down on 15 Dec 2026; anything left on it then can no longer be reached. Move funds out, to a key wallet's address on the destination chain."],
+        title: "An Abstract Global Wallet. Abstract is closing: move funds out while its bridge still works",
+        reasons: ["Abstract has been in limited operations since 15 Dec 2026, and its final shutdown date hasn't been announced. Once it shuts down, anything left on it can no longer be reached. Move funds out, to a key wallet's address on the destination chain."],
       });
     }
     if (t === 324) {

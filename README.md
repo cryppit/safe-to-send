@@ -23,7 +23,8 @@ Send to a smart wallet on a chain where it does not exist and nobody may ever re
 reported losing about $20,000 of USDC this way, after pasting their Abstract Global Wallet address while sending on BNB
 Chain. The report is their own post. On chain, the matching address holds 19,998 Binance-Peg USDC on BNB Chain, with no
 code behind it and no outgoing transactions (checked 5 Nov 2026). Wallets and exchanges accept the address because it is valid; on the chain it was sent on, it looks like an unused
-account. Abstract shuts down on **15 Dec 2026**, so its users are moving funds now.
+account. Abstract is closing: it has been in limited operations since **15 Dec 2026**, with no final shutdown date
+announced yet, so its users are moving funds out.
 
 What existed on 26 Oct 2026 (notes in Cryppit's research repo): Rabby warns about contracts on other chains from its
 own private index; Abstract's Migration Hub blocks this inside its own bridge flow. MetaMask, Rainbow, Zerion, the
@@ -76,7 +77,7 @@ Abstract runs it also asks Abstract's AGW registry (`isAGW`).
 |---|---|---|
 | An Abstract Global Wallet, and the chain is not Abstract or ZKsync Era | **Stop**: lost for good. Abstract runs EraVM, which derives contract addresses differently from EVM chains, so the wallet can never exist at this address there | nobody |
 | An Abstract Global Wallet, and the chain is ZKsync Era | **Caution**: don't send. ZKsync Era also runs EraVM and has Abstract's wallet factory, wallet code, registry and signer validator at the same addresses (checked 26 Oct 2026), so the owner can most likely create the same wallet there | the owner, most likely |
-| An Abstract Global Wallet, and the chain is Abstract | **Caution**: works until Abstract shuts down on 15 Dec 2026 | the owner, until then |
+| An Abstract Global Wallet, and the chain is Abstract | **Caution**: Abstract is closing (limited operations since 15 Dec 2026, no final date announced) | the owner, while Abstract runs |
 | An EIP-7702 delegation on this chain or another (`0xef0100` + 20 bytes) | **Safe**: still a key wallet; its key works everywhere | the owner |
 | No code here, but transactions sent from it here or on another chain | **Safe**: a key wallet | the owner |
 | A Safe on this chain, with the same owners everywhere it was seen | **Safe** | its owners |

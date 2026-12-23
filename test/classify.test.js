@@ -40,10 +40,13 @@ test("an Abstract Global Wallet on ZKsync Era: don't send, but its owner can mos
   assert.ok(v.reasons.some((r) => /same addresses on ZKsync Era/.test(r)));
 });
 
-test("an Abstract Global Wallet on Abstract itself: works until Abstract shuts down on 15 Dec 2026", () => {
+test("an Abstract Global Wallet on Abstract itself: caution, Abstract is closing with no final date yet", () => {
   const v = classify(facts(2741, { 2741: { code: CONTRACT, nonce: 83 } }, { abstractWallet: true }));
   assert.equal(v.level, "caution");
-  assert.match(v.title, /15 Dec 2026/);
+  assert.match(v.title, /Abstract is closing/);
+  // Since 15 Dec 2026 Abstract is in limited operations and still makes blocks; no final shutdown date is announced.
+  assert.ok(v.reasons.some((r) => /limited operations since 15 Dec 2026/.test(r) && /hasn't been announced/.test(r)));
+  assert.doesNotMatch(v.title + v.reasons.join(" "), /until Abstract shuts down on 15 Dec|shuts down on 15 Dec 2026/);
 });
 
 test("a key wallet that has sent transactions on the target chain: safe", () => {

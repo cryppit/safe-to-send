@@ -16,8 +16,9 @@ export const CHAINS = [
   { id: 100, name: "Gnosis", logo: "gnosis", rpcs: ["https://rpc.gnosischain.com", "https://gnosis-rpc.publicnode.com"], explorer: "https://gnosisscan.io/address/" },
   { id: 130, name: "Unichain", logo: "unichain", rpcs: ["https://mainnet.unichain.org", "https://unichain-rpc.publicnode.com"], explorer: "https://uniscan.xyz/address/" },
   { id: 4663, name: "Robinhood Chain", logo: "robinhood", rpcs: ["https://rpc.mainnet.chain.robinhood.com"], explorer: "https://robinhoodchain.blockscout.com/address/" },
-  // Abstract shuts down on 15 Dec 2026; after that the archive in data/abstract/ answers for it.
-  { id: 2741, name: "Abstract", logo: "abstract", rpcs: ["https://api.mainnet.abs.xyz"], explorer: "https://abscan.org/address/", until: "2026-12-15" },
+  // Abstract has been in limited operations since 15 Dec 2026 (still making blocks; no final shutdown date announced).
+  // It is still read live; once it shuts down, the archive in data/abstract/ answers for it.
+  { id: 2741, name: "Abstract", logo: "abstract", rpcs: ["https://api.mainnet.abs.xyz"], explorer: "https://abscan.org/address/", closing: "2026-12-15" },
   { id: 146, name: "Sonic", logo: "sonic", rpcs: ["https://rpc.soniclabs.com", "https://sonic-rpc.publicnode.com"], explorer: "https://sonicscan.org/address/" },
   { id: 42220, name: "Celo", logo: "celo", rpcs: ["https://forno.celo.org", "https://celo-rpc.publicnode.com"], explorer: "https://celoscan.io/address/" },
   { id: 5000, name: "Mantle", logo: "mantle", rpcs: ["https://rpc.mantle.xyz", "https://mantle-rpc.publicnode.com"], explorer: "https://mantlescan.xyz/address/" },

@@ -1,6 +1,6 @@
 // The page: the form, the two tabs and the result cards. Moved out of index.html so the page can forbid inline scripts.
 import { lookup } from "./lookup.js";
-import { CHAINS, LIVE_CHAINS, NETWORKS, chainName, chainById, targetById } from "./chains.js";
+import { CHAINS, LIVE_CHAINS, NETWORKS, chainName, targetById } from "./chains.js";
 import { mountFlow } from "./flow.js";
 import { parseLists } from "./lists.js";
 import { mountPicker } from "./picker.js";
@@ -43,18 +43,13 @@ $("stat-chains-dd").textContent = `${LIVE_CHAINS.length} read live`;
 $("flow-read").textContent = `the address on all ${LIVE_CHAINS.length} EVM chains at once, or only its format on other networks`;
 for (const c of CHAINS) {
   const li = el("li"); li.append(el("span", {}, c.name), logo(c.id, 26));
-  if (c.until) li.append(el("small", {}, `until ${new Date(c.until + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}`));
+  if (c.closing) li.append(el("small", {}, "closing"));
   if (c.retired) li.append(el("small", {}, `shut down ${new Date(c.retired + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}`));
   $("chainrow").append(li);
 }
 for (const n of NETWORKS) { const li = el("li"); li.append(el("span", {}, n.name), logo(n.id, 26)); $("netrow").append(li); }
 
-// Days left before Abstract shuts down (UTC); after that the banner says it is gone and the archive answers alone.
-const abs = chainById(2741);
-if (abs?.until) {
-  const days = Math.ceil((Date.parse(abs.until + "T00:00:00Z") - Date.now()) / 86400000);
-  $("countdown").textContent = days > 1 ? `Abstract shuts down in ${days} days` : days === 1 ? "Abstract shuts down tomorrow" : "Abstract has shut down";
-}
+// Abstract is in limited operations with no final shutdown date announced, so the banner states that, not a countdown.
 
 // The archive: one small file per first byte of the address, fetched only when needed.
 const loadShard = async (key) => {
