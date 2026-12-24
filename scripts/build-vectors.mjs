@@ -35,6 +35,9 @@ const LIVE = [
   ["wrongnetwork-btc-on-base", "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq", 8453, "a Bitcoin address pasted on Base: wrong network, stop"],
   ["badchecksum-on-ethereum", "0xd8dA6BF26964aF9D7eEd9e03E53415D37AA96045", 1, "an address that fails the EIP-55 checksum: a typo, stop"],
   ["xrp-exchange-tag", "rEb8TK3gBgk5auZkwc6sHnwrGVJH8DuaLh", "xrp", "an XRP account that requires a destination tag: caution"],
+  ["csw-on-bnb", "0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7", 56, "a Coinbase Smart Wallet on Base, sent on BNB Chain: BNB's factory creates the same wallet, caution"],
+  ["csw-on-sei", "0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7", 1329, "the same wallet on Sei, which has no Coinbase wallet factory: stop"],
+  ["csw-v11-on-scroll", "0xc914bece6ab6a853379ddd9016992d6f5283e11a", 534352, "a factory-1.1 wallet (passkey owner) on Scroll, which has only factory 1: stop"],
   ["stellar-exchange-memo", "GA5XIGA5C7QTPTWXQHY6MCJRMTRZDOSHR6EFIBNDQTCQHG262N4GGKTM", "stellar", "a Stellar account, format valid (no memo flag set at record time)"],
 ];
 

@@ -140,3 +140,41 @@ test("if the destination chain does not answer, it is read once more before givi
   assert.equal(r.facts.chains[8453].nonce, 5);
   assert.notEqual(r.verdict.kind, "unreadable");
 });
+
+// Coinbase Smart Wallets on Base, recorded on 24 Dec 2026 (scripts/record.mjs).
+test("a Coinbase Smart Wallet on Base, sending on BNB Chain: caution, BNB's factory creates this same wallet", async () => {
+  const r = await replay("csw-base-on-bnb");
+  assert.equal(r.verdict.level, "caution");
+  assert.equal(r.verdict.kind, "csw-elsewhere");
+  assert.equal(r.verdict.recovery, "owner");
+  assert.equal(r.facts.chains[8453].csw.implementation, "0x000100abaad02f1cfc8bbe32bd5a564817339e72");
+  assert.deepEqual(r.facts.csw, { home: 8453, recreate: "same-address", origin: { version: "1", nonce: 0, owners: 1, ownersNow: 1 } });
+});
+
+test("the same wallet, sending on Base: safe, it is deployed there", async () => {
+  const r = await replay("csw-base-on-base");
+  assert.equal(r.verdict.level, "safe");
+  assert.equal(r.verdict.kind, "csw-here");
+  assert.equal(r.facts.csw, undefined);
+});
+
+test("the same wallet, sending on Sei, which has no Coinbase wallet factory: stop", async () => {
+  const r = await replay("csw-base-on-sei");
+  assert.equal(r.verdict.level, "stop");
+  assert.equal(r.facts.csw.recreate, "no-factory");
+});
+
+test("a Coinbase Smart Wallet created with a random nonce, sending on BNB Chain: stop, the owner may still create it", async () => {
+  const r = await replay("csw-random-nonce-on-bnb");
+  assert.equal(r.verdict.level, "stop");
+  assert.equal(r.verdict.recovery, "maybe");
+  assert.deepEqual(r.facts.csw, { home: 8453, recreate: "unconfirmed", origin: null });
+});
+
+test("a wallet from factory 1.1, sending on Scroll, which has only factory 1: stop, the factory that made it isn't there", async () => {
+  const r = await replay("csw-v11-on-scroll");
+  assert.equal(r.verdict.level, "stop");
+  assert.equal(r.verdict.recovery, "none");
+  assert.deepEqual(r.facts.csw, { home: 8453, recreate: "no-factory", origin: { version: "1.1", nonce: 0, owners: 2, ownersNow: 2 } });
+  assert.ok(r.verdict.reasons.some((x) => /factory that created this wallet isn't on Scroll/.test(x)));
+});

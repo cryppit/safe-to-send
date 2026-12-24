@@ -1,7 +1,7 @@
 # Releasing Safe to Send (founder runbook)
 
 Everything here is run by the founder. Claude never publishes, deploys, or pushes. Before any release:
-`node --test` green, `npm run conformance` 21/21, `node scripts/verify-archive.mjs data/abstract` OK.
+`node --test` green, `npm run conformance` 24/24, `node scripts/verify-archive.mjs data/abstract` OK.
 
 ## 0. First, and un-skippable: rate-limit the hosted API
 

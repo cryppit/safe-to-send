@@ -154,3 +154,76 @@ test("a chain that has shut down: stop, nothing sent there can arrive", () => {
   assert.equal(v.kind, "chain-retired");
   assert.match(v.title, /Blast shut down on 4 Nov 2026/);
 });
+
+// Coinbase Smart Wallet. `csw` on a chain: its code is Coinbase's wallet proxy. facts.csw: what check.js found when it
+// tried to create the same wallet on the target chain (an eth_call, nothing sent).
+const CSW = { code: "0x363d3d37", nonce: 1, csw: { implementation: "0x000100abaad02f1cfc8bbe32bd5a564817339e72" } };
+const cswFacts = (target, csw, chains = { 8453: CSW }) => facts(target, chains, { csw });
+
+test("a Coinbase Smart Wallet on the target chain: safe, its owners can move what it receives", () => {
+  const v = classify(facts(8453, { 8453: CSW }));
+  assert.equal(v.level, "safe");
+  assert.equal(v.kind, "csw-here");
+  assert.equal(v.recovery, "owner");
+  assert.match(v.title, /Coinbase Smart Wallet deployed on Base/);
+});
+
+test("a Coinbase Smart Wallet on Base, sending on BNB Chain, and BNB's factory gives this address: caution, the owner can reach it", () => {
+  const v = classify(cswFacts(56, { home: 8453, recreate: "same-address", origin: { version: "1", nonce: 0, owners: 1, ownersNow: 1 } }));
+  assert.equal(v.level, "caution");
+  assert.equal(v.kind, "csw-elsewhere");
+  assert.equal(v.recovery, "owner");
+  assert.match(v.title, /Coinbase Smart Wallet on Base, not created on BNB Chain yet/);
+  assert.ok(v.reasons.some((r) => /Checked on BNB Chain/.test(r) && /same wallet at this address/.test(r)));
+  assert.ok(v.reasons.some((r) => /Ask them for an address/.test(r)));
+  assert.ok(!v.reasons.some((r) => /added after/.test(r)));
+  assert.ok(v.reasons.some((r) => /its owner can reach/.test(r) && /belongs to that owner\./.test(r)));
+});
+
+test("owners added after the wallet was created are said to be missing from the new copy", () => {
+  const v = classify(cswFacts(56, { home: 8453, recreate: "same-address", origin: { version: "1.1", nonce: 0, owners: 2, ownersNow: 3 } }));
+  assert.equal(v.level, "caution");
+  assert.ok(v.reasons.some((r) => /2 owners it started with/.test(r)));
+  assert.ok(v.reasons.some((r) => /added after it was created/.test(r)));
+  assert.ok(v.reasons.some((r) => /its owners can reach/.test(r) && /belongs to those owners\./.test(r)));
+});
+
+test("no factory at all and no origin found: Coinbase's wallet factories aren't on that chain", () => {
+  const v = classify(cswFacts(1329, { home: 8453, recreate: "no-factory", origin: null }, { 8453: CSW, 1329: EMPTY }));
+  assert.equal(v.level, "stop");
+  assert.ok(v.reasons.some((r) => /wallet factories aren't on Sei/.test(r)));
+});
+
+test("a Coinbase Smart Wallet whose original owners or nonce can't be found: stop, but the owner may still create it", () => {
+  const v = classify(cswFacts(56, { home: 8453, recreate: "unconfirmed", origin: null }));
+  assert.equal(v.level, "stop");
+  assert.equal(v.kind, "csw-elsewhere");
+  assert.equal(v.recovery, "maybe");
+  assert.ok(v.reasons.some((r) => /couldn't confirm/.test(r)));
+});
+
+test("a Coinbase Smart Wallet, sending on a chain without Coinbase's wallet factory: stop, it can't be created there today", () => {
+  const v = classify(cswFacts(1329, { home: 8453, recreate: "no-factory", origin: { version: "1", nonce: 0, owners: 1, ownersNow: 1 } }, { 8453: CSW, 1329: EMPTY }));
+  assert.equal(v.level, "stop");
+  assert.equal(v.recovery, "none");
+  assert.ok(v.reasons.some((r) => /factory that created this wallet isn't on Sei/.test(r) && /today/.test(r)));
+});
+
+test("the factory on the target chain would create a different address: stop", () => {
+  const v = classify(cswFacts(56, { home: 8453, recreate: "different", origin: { version: "1", nonce: 0, owners: 1, ownersNow: 1 } }));
+  assert.equal(v.level, "stop");
+  assert.equal(v.recovery, "none");
+});
+
+test("the target chain's factory could not be asked: stop, and it says the check could not be done", () => {
+  const v = classify(cswFacts(56, { home: 8453, recreate: "unread", origin: { version: "1", nonce: 0, owners: 1, ownersNow: 1 } }));
+  assert.equal(v.level, "stop");
+  assert.equal(v.recovery, "maybe");
+  assert.ok(v.reasons.some((r) => /could not ask/.test(r)));
+});
+
+test("a Coinbase Smart Wallet elsewhere without the extra check (older facts): the plain contract-elsewhere stop", () => {
+  const v = classify(facts(56, { 8453: CSW }));
+  assert.equal(v.level, "stop");
+  assert.equal(v.kind, "contract-elsewhere");
+});

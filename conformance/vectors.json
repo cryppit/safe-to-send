@@ -32,6 +32,30 @@
   "recorded": "badchecksum-on-ethereum.json"
  },
  {
+  "id": "csw-on-bnb",
+  "input": "0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7",
+  "chain": 56,
+  "expect": "caution",
+  "why": "a Coinbase Smart Wallet on Base, sent on BNB Chain: BNB's factory creates the same wallet, caution",
+  "recorded": "csw-on-bnb.json"
+ },
+ {
+  "id": "csw-on-sei",
+  "input": "0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7",
+  "chain": 1329,
+  "expect": "stop",
+  "why": "the same wallet on Sei, which has no Coinbase wallet factory: stop",
+  "recorded": "csw-on-sei.json"
+ },
+ {
+  "id": "csw-v11-on-scroll",
+  "input": "0xc914bece6ab6a853379ddd9016992d6f5283e11a",
+  "chain": 534352,
+  "expect": "stop",
+  "why": "a factory-1.1 wallet (passkey owner) on Scroll, which has only factory 1: stop",
+  "recorded": "csw-v11-on-scroll.json"
+ },
+ {
   "id": "eip7702-on-base",
   "input": "0x4de23f3f0fb3318287378adbde030cf61714b2f3",
   "chain": 8453,

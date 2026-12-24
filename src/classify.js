@@ -5,6 +5,8 @@
 //   address, target,                      the address and the chain ID the funds go to
 //   chains: { [chainId]: { code, nonce, safe?, token? } },   code "0x" = none, null = could not read
 //   abstractWallet,                       the address is in the archive of Abstract Global Wallets
+//   csw?: { home, recreate, origin }      a Coinbase Smart Wallet elsewhere: what the target chain's factory says it
+//                                         would create (see check.js); chains[id].csw marks where it is deployed
 // }
 // The answer: { level: "safe" | "caution" | "stop" | "unknown", kind, title, reasons[], recovery, unread[] }, where
 // recovery says who could reach funds already sent there: "owner", "maybe", "none", or null when unknown.
@@ -105,6 +107,12 @@ export function classify(f) {
         reasons: [`It is a ${here.safe.threshold}-of-${here.safe.owners} Safe on ${name(t)}; its owners can move what it receives.`],
       });
     }
+    if (here.csw) {
+      return out({
+        level: "safe", kind: "csw-here", recovery: "owner", title: `Safe: a Coinbase Smart Wallet deployed on ${name(t)}`,
+        reasons: [`Its owners can move what it receives on ${name(t)}.`],
+      });
+    }
     if (here.token) {
       return out({
         level: "stop", kind: "token-contract", recovery: "none", title: `Stop: this is the ${here.token.symbol} token contract itself`,
@@ -138,6 +146,8 @@ export function classify(f) {
       reasons: [`On ${list(delegated)} it is a key wallet with an EIP-7702 delegation; its private key controls it on ${name(t)} too.`],
     });
   }
+  const cswOn = others.filter(([, c]) => c.csw).map(([id]) => id);
+  if (cswOn.length && f.csw) return out(cswElsewhere(t, list(cswOn), f.csw));
   const safes = others.filter(([, c]) => kindOfCode(c.code) === "contract" && c.safe);
   if (safes.length) {
     const s = safes[0][1].safe;
@@ -165,4 +175,48 @@ export function classify(f) {
     level: "unknown", kind: "unused", title: "Can't tell: this address has never been used on any chain checked",
     reasons: ["A brand-new key wallet looks like this, and so does a smart wallet that has not been deployed yet. If you send, send a small test first."],
   });
+}
+
+/** A Coinbase Smart Wallet deployed on `where` but not on chain `t`, by what t's factory says it would create. */
+function cswElsewhere(t, where, { recreate, origin }) {
+  const here = name(t);
+  const is = `This address is a Coinbase Smart Wallet. It exists on ${where}; on ${here} nothing has been created at it yet.`;
+  const ask = `Don't send on purpose: the recipient's wallet app may not show ${here}. Ask them for an address they use there.`;
+  const title = `Stop: this Coinbase Smart Wallet exists on ${where}, not on ${here}`;
+  if (recreate === "same-address") {
+    const one = origin.owners === 1;
+    const started = one ? "the owner it started with" : `the ${origin.owners} owners it started with`;
+    const later = origin.ownersNow > origin.owners ? [`Owners added after it was created are not in the copy on ${here} until they are added again there.`] : [];
+    return {
+      level: "caution", kind: "csw-elsewhere", recovery: "owner", title: `Caution: a Coinbase Smart Wallet on ${where}, not created on ${here} yet`,
+      reasons: [
+        is,
+        `Checked on ${here}: Coinbase's wallet factory there creates this same wallet at this address, with ${started}. So ${one ? "its owner" : "its owners"} can reach funds already sent here by creating the wallet on ${here} first. Anyone can pay to create it, and it still belongs to ${one ? "that owner" : "those owners"}.`,
+        ...later,
+        ask,
+      ],
+    };
+  }
+  if (recreate === "no-factory") {
+    return {
+      level: "stop", kind: "csw-elsewhere", recovery: "none", title,
+      reasons: [
+        is,
+        origin
+          ? `The Coinbase wallet factory that created this wallet isn't on ${here} (version ${origin.version}), so this wallet can't be created here today. Funds sent here stay out of reach unless that factory is deployed on ${here} at its usual address.`
+          : `Coinbase's wallet factories aren't on ${here}, so this wallet can't be created here today. Funds sent here stay out of reach unless a factory is deployed on ${here} at its usual address.`,
+        "Don't send. Ask the owner for an address on this chain.",
+      ],
+    };
+  }
+  if (recreate === "different") {
+    return {
+      level: "stop", kind: "csw-elsewhere", recovery: "none", title,
+      reasons: [is, `Asked on ${here}, Coinbase's wallet factory would create this wallet's owners a different address, so nothing can be created at this one.`, "Don't send. Ask the owner for an address on this chain."],
+    };
+  }
+  const why = recreate === "unread"
+    ? `This check could not ask ${here}'s wallet factory whether it would create this same wallet, so it couldn't confirm that the owner can reach funds sent here.`
+    : `Coinbase's wallet factory is on ${here}, so the owner can most likely create the same wallet here and reach funds sent to it, but only with the owners and the number it was first created with. This check couldn't find those from the wallet as it is today, so it couldn't confirm it.`;
+  return { level: "stop", kind: "csw-elsewhere", recovery: "maybe", title, reasons: [is, why, "Don't send. Ask the owner for an address on this chain."] };
 }

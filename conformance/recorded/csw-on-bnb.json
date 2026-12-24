@@ -1,0 +1,135 @@
+{
+ "recordedAt": "2026-12-24T21:02:10.104Z",
+ "store": {
+  "1": {
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x",
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0"
+  },
+  "10": {
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x",
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0"
+  },
+  "25": {
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0",
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x"
+  },
+  "56": {
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x",
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0",
+   "eth_call [{\"to\":\"0x0ba5ed0c6aa8c49038f819e587e2633c4a9f428a\",\"data\":\"0x3ffba36f000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000200000000000000000000000008e04b9977e5cb388b9a939059859f1223ebd503c\"},\"latest\"]": "0x000000000000000000000000fd7807c77fdfb9dc8f94106ced64f470fe8ffce7"
+  },
+  "100": {
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x",
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0"
+  },
+  "130": {
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x",
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0"
+  },
+  "137": {
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x",
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0"
+  },
+  "143": {
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x",
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0"
+  },
+  "146": {
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0",
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x"
+  },
+  "324": {
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0",
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x"
+  },
+  "999": {
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0",
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x"
+  },
+  "1088": {
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x",
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0"
+  },
+  "1329": {
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x",
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0"
+  },
+  "1868": {
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x",
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0"
+  },
+  "2741": {
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x",
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0"
+  },
+  "2818": {
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x",
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0"
+  },
+  "4663": {
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0",
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x"
+  },
+  "5000": {
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x",
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0"
+  },
+  "8453": {
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x1",
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x363d3d373d3d363d7f360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc545af43d6000803e6038573d6000fd5b3d6000f3",
+   "eth_getStorageAt [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc\",\"latest\"]": "0x000000000000000000000000000100abaad02f1cfc8bbe32bd5a564817339e72",
+   "eth_call [{\"to\":\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"data\":\"0xd948fd2e\"},\"latest\"]": "0x0000000000000000000000000000000000000000000000000000000000000001",
+   "eth_call [{\"to\":\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"data\":\"0x8ea690290000000000000000000000000000000000000000000000000000000000000000\"},\"latest\"]": "0x000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000200000000000000000000000008e04b9977e5cb388b9a939059859f1223ebd503c"
+  },
+  "9745": {
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0",
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x"
+  },
+  "34443": {
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0",
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x"
+  },
+  "42161": {
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0",
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x"
+  },
+  "42220": {
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x",
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0"
+  },
+  "43114": {
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x",
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0"
+  },
+  "57073": {
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0",
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x"
+  },
+  "59144": {
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0",
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x"
+  },
+  "80094": {
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0",
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x"
+  },
+  "167000": {
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x",
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0"
+  },
+  "534352": {
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0",
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x"
+  },
+  "747474": {
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x",
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0"
+  },
+  "7777777": {
+   "eth_getTransactionCount [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x0",
+   "eth_getCode [\"0xfd7807c77fdfb9dc8f94106ced64f470fe8ffce7\",\"latest\"]": "0x"
+  }
+ },
+ "fetch": {},
+ "agwArchive": []
+}

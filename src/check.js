@@ -4,6 +4,7 @@ import { makeRpc } from "./rpc.js";
 import { LIVE_CHAINS, chainById } from "./chains.js";
 import { ABSTRACT, normalize, shardOf, inShard } from "./archive.js";
 import { classify, kindOfCode } from "./classify.js";
+import { CSW_FACTORIES, CSW_SELECTOR, ERC1967_SLOT, cswImplementation, decodeOwner, encodeOwnersNonce, findOrigin, isCswProxy } from "./coinbase-wallet.js";
 
 const SELECTOR = {
   getThreshold: "0xe75235b8", // Safe
@@ -45,6 +46,10 @@ async function readChain(address, rpc, isTarget) {
     const [code, nonce] = await Promise.all([rpc("eth_getCode", [address, "latest"]), rpc("eth_getTransactionCount", [address, "latest"])]);
     const out = { code, nonce: Number(nonce) };
     if (kindOfCode(code) !== "contract") return out;
+    if (isCswProxy(code)) {
+      const impl = cswImplementation(await rpc("eth_getStorageAt", [address, ERC1967_SLOT, "latest"]).catch(() => null));
+      if (impl) return { ...out, csw: { implementation: impl } };
+    }
     const [threshold, owners] = await Promise.all([view(rpc, address, SELECTOR.getThreshold), view(rpc, address, SELECTOR.getOwners)]);
     if (hasWords(threshold, 1) && hasWords(owners, 2)) {
       const t = Number(uint(threshold, 0)), n = Number(uint(owners, 1));
@@ -102,5 +107,45 @@ export async function check(address, target, { clients = clientsFor, loadShard =
       facts.abstractRegistry = null;
     }
   }
+  // A Coinbase Smart Wallet on another chain but nothing here yet: ask this chain's factory what it would create.
+  const here = facts.chains[target];
+  const home = Object.entries(facts.chains).find(([id, c]) => Number(id) !== target && c.csw);
+  if (!facts.abstractWallet && home && kindOfCode(here?.code) === "none" && !(here.nonce > 0)) {
+    facts.csw = await cswRecreate(addr, Number(home[0]), target, clients);
+  }
   return { facts, verdict: classify(facts) };
+}
+
+/**
+ * Whether chain `target` would create the Coinbase Smart Wallet that `addr` is on chain `homeId`. Reads its owners on
+ * the home chain, finds the owners and nonce it was created with (coinbase-wallet.js), then asks the target chain's
+ * factory with eth_call what createAccount would return. Nothing is sent. `recreate` is "same-address", "different",
+ * "no-factory" (neither factory has code there), "unconfirmed" (the origin could not be found) or "unread".
+ */
+async function cswRecreate(addr, homeId, target, clients) {
+  const home = clients(chainById(homeId)), there = clients(chainById(target));
+  let origin = null;
+  try {
+    const n = Number(BigInt(await view(home, addr, CSW_SELECTOR.nextOwnerIndex)));
+    if (n >= 1 && n <= 16) {
+      const owners = await Promise.all(Array.from({ length: n }, (_, i) => view(home, addr, CSW_SELECTOR.ownerAtIndex + i.toString(16).padStart(64, "0")).then(decodeOwner)));
+      const o = owners.every((x) => x !== null) ? findOrigin(addr, owners) : null;
+      if (o) origin = { found: o, summary: { version: o.version, nonce: o.nonce, owners: o.owners.length, ownersNow: n } };
+    }
+  } catch {
+    // The home chain did not answer: carry on without the origin.
+  }
+  const result = (recreate) => ({ home: homeId, recreate, origin: origin?.summary ?? null });
+  try {
+    if (origin) {
+      const r = await view(there, origin.found.factory, CSW_SELECTOR.createAccount + encodeOwnersNonce(origin.found.owners, origin.found.nonce));
+      if (hasWords(r, 1)) return result("0x" + wordAt(r, 0).slice(24) === addr ? "same-address" : "different");
+      // No answer: the factory that created it is missing here (another version may be present, but gives other addresses).
+      return result((await there("eth_getCode", [origin.found.factory, "latest"])) === "0x" ? "no-factory" : "unconfirmed");
+    }
+    const codes = await Promise.all(CSW_FACTORIES.map((f) => there("eth_getCode", [f.factory, "latest"])));
+    return result(codes.every((c) => c === "0x") ? "no-factory" : "unconfirmed");
+  } catch {
+    return result("unread");
+  }
 }

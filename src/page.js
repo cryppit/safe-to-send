@@ -64,7 +64,7 @@ fetch("data/abstract/manifest.json").then((r) => (r.ok ? r.json() : null)).then(
 const LABEL = { safe: "Reachable", caution: "Caution", stop: "Stop", unknown: "Can't tell", format: "Format OK" };
 const chip = (id, c, target) => {
   const k = c.code == null ? "unread" : c.code === "0x" ? (c.nonce > 0 ? "key" : "none") : /^0xef0100/i.test(c.code) ? "key" : "contract";
-  const what = { unread: "no answer", key: c.code === "0x" ? `key wallet, ${c.nonce} tx` : "EIP-7702", none: "unused", contract: c.safe ? `Safe ${c.safe.threshold}-of-${c.safe.owners}` : c.token ? `${c.token.symbol} token` : "contract" }[k];
+  const what = { unread: "no answer", key: c.code === "0x" ? `key wallet, ${c.nonce} tx` : "EIP-7702", none: "unused", contract: c.safe ? `Safe ${c.safe.threshold}-of-${c.safe.owners}` : c.csw ? "Coinbase Smart Wallet" : c.token ? `${c.token.symbol} token` : "contract" }[k];
   const li = el("li", { className: `c-${k}${id === target ? " c-target" : ""}`, title: id === target ? "the chain you are sending on" : "" });
   const img = logo(id, 20); if (img) li.append(img);
   li.append(`${chainName(id)}: ${what}`);
@@ -72,7 +72,7 @@ const chip = (id, c, target) => {
 };
 
 // The route, left to right: what the address is, where it lives, and what happens on the chain you picked.
-const KIND = { "abstract-wallet": "Abstract wallet", eip7702: "EIP-7702 account", "key-wallet": "Key wallet", "safe-here": "Safe multisig", "safe-differs": "Safe multisig", "safe-elsewhere": "Safe multisig",
+const KIND = { "abstract-wallet": "Abstract wallet", eip7702: "EIP-7702 account", "key-wallet": "Key wallet", "safe-here": "Safe multisig", "safe-differs": "Safe multisig", "safe-elsewhere": "Safe multisig", "csw-here": "Coinbase Smart Wallet", "csw-elsewhere": "Coinbase Smart Wallet",
   "token-contract": "Token contract", "contract-here": "Contract", "contract-elsewhere": "Contract", unused: "Never used", unreadable: "Not read" };
 // A "safe" verdict means reachable on this chain, not a judgement of the recipient, so the page says "Reachable".
 const shownTitle = (v) => (v.level === "safe" ? v.title.replace(/^Safe: /, "Reachable: ") : v.title);

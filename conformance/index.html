@@ -13,7 +13,7 @@
 <body><main>
   <h1>Safe to Send — conformance board</h1>
   <p>Known address vectors across the chains, replayed through the checker. <span class="status PASS">PASS</span>
-     — 21/21 pass · run 2026-11-12.</p>
+     — 24/24 pass · run 2026-12-24.</p>
   <table>
     <thead><tr><th>vector</th><th>chain</th><th>expect</th><th>actual</th><th>result</th></tr></thead>
     <tbody>
@@ -31,6 +31,18 @@
         <td>PASS</td></tr>
       <tr class="ok">
         <td><code>badchecksum-on-ethereum</code></td><td>1</td>
+        <td>stop</td><td>stop</td>
+        <td>PASS</td></tr>
+      <tr class="ok">
+        <td><code>csw-on-bnb</code></td><td>56</td>
+        <td>caution</td><td>caution</td>
+        <td>PASS</td></tr>
+      <tr class="ok">
+        <td><code>csw-on-sei</code></td><td>1329</td>
+        <td>stop</td><td>stop</td>
+        <td>PASS</td></tr>
+      <tr class="ok">
+        <td><code>csw-v11-on-scroll</code></td><td>534352</td>
         <td>stop</td><td>stop</td>
         <td>PASS</td></tr>
       <tr class="ok">

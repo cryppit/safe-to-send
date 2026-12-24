@@ -73,6 +73,15 @@ contract it also asks `getThreshold()` and `getOwners()` (a Safe), and on the ch
 `decimals()` (a token's own contract). It looks the address up in the archive of Abstract Global Wallets, and while
 Abstract runs it also asks Abstract's AGW registry (`isAGW`).
 
+A contract whose code is Coinbase's wallet proxy and whose ERC-1967 implementation slot names one of Coinbase's two
+wallet implementations is a **Coinbase Smart Wallet**. Its address comes from CREATE2 over the factory, the
+implementation and the owners and nonce it was created with, and nothing about the chain, so the same factory creates
+the same wallet on any chain. When it is deployed on another chain but not on the one you picked, the check reads its
+owners (`nextOwnerIndex()`, `ownerAtIndex()`), finds the owners and nonce it started with (the first owners, a nonce
+below 16, either factory), and asks the factory on your chain, with `eth_call` (nothing is sent), what
+`createAccount(owners, nonce)` would return. On 24 Dec 2026, 36 of 40 wallets just created on Base were found this
+way; the other 4 were created with a random 256-bit nonce, which only shows in the transaction that created them.
+
 | What it finds | Verdict | Who can reach funds already sent |
 |---|---|---|
 | An Abstract Global Wallet, and the chain is not Abstract or ZKsync Era | **Stop**: lost for good. Abstract runs EraVM, which derives contract addresses differently from EVM chains, so the wallet can never exist at this address there | nobody |
@@ -84,6 +93,10 @@ Abstract runs it also asks Abstract's AGW registry (`isAGW`).
 | A Safe on this chain, with different owners or a different threshold on another chain | **Caution**: the same address can belong to different people on different chains | its owners on this chain |
 | The token's own contract on this chain | **Stop**: tokens sent to it usually stay stuck | usually nobody |
 | Another contract on this chain | **Caution**: it must be a wallet that can move funds | depends on the contract |
+| A Coinbase Smart Wallet on this chain | **Safe** | its owners |
+| A Coinbase Smart Wallet on other chains only, and this chain's factory creates the same wallet at this address | **Caution**: don't send on purpose; its owners can create the wallet here and reach what was sent (owners added later are not in the new copy) | its owners |
+| A Coinbase Smart Wallet on other chains only, and the factory that created it isn't on this chain | **Stop**: it can't be created here today | nobody, today |
+| A Coinbase Smart Wallet on other chains only, and the owners and nonce it was created with can't be found | **Stop**: the owner can most likely create it here, but the check could not confirm it | maybe |
 | A Safe on other chains only | **Stop**: reachable only if the same Safe is created here; for some older Safes a stranger can do it first (Wintermute lost 20M OP this way in 2022) | maybe |
 | Another contract on other chains only | **Stop** | usually nobody |
 | Never used on any chain checked | **Can't tell**: a new key wallet and an undeployed smart wallet look the same; send a small test | unknown |
